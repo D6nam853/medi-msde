@@ -15,6 +15,14 @@ embeddings and integrates it with the MedIAnomaly evaluation protocol.
 
 The main method is **MSDE-GDE**:
 
+![MSDE-GDE pipeline](images/pipeline_msde_gde.png)
+
+*A frozen BiomedCLIP encoder embeds the normal training images and the unlabelled
+test cohort. Top: the training embeddings are shifted by MSDE and a Gaussian is fitted
+in PCA space. Bottom: the whole test cohort is shifted (transductively) and each
+shifted embedding is scored by its Mahalanobis distance to that Gaussian. Solid arrows
+carry data, dashed arrows fitted parameters; test labels are used only for evaluation.*
+
 1. Extract frozen BiomedCLIP embeddings.
 2. Standardise features using normal training statistics.
 3. Apply Mean Shift Density Enhancement to normal training embeddings and fit a PCA-256
@@ -78,6 +86,7 @@ medi-msde/
 ├── plot_paper_figures.py              # main paper figures
 ├── plot_embedding_shift.py            # raw vs. shifted embedding PCA/UMAP plots
 ├── plot_prevalence_sensitivity.py     # prevalence-sensitivity figure
+├── images/                            # pipeline diagrams used in this README
 ├── reconstruction/                    # AE, VAE, MemAE, GANomaly, ... baselines + data loaders
 └── ssl/                               # CutPaste / AnatPaste self-supervised baselines
 ```
@@ -277,6 +286,18 @@ The five protocols are no shift, train-only field, shifted train only, shifted t
 and transductive shifting of both sides.
 
 ## Inductive MSDE-MLP surrogate
+
+MSDE-GDE needs the whole test cohort at once. MSDE-MLP removes that requirement so
+that new images can be scored one at a time:
+
+![MSDE-MLP pipeline](images/pipeline_msde_mlp.png)
+
+*(a) Calibration, run once: MSDE-GDE scores an unlabelled calibration cohort against
+the normal reference from the MSDE-GDE pipeline above ("Figure 1"), and a small MLP
+learns to predict those scores from the unshifted, standardised embeddings.
+(b) Inference, per image: a new image is embedded, standardised with the calibration
+statistics, and scored by the MLP, with no shift and no other test images. No labels
+are used at any point.*
 
 Run five random splits with an 80/20 calibration/held-out partition:
 
