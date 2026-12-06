@@ -29,32 +29,66 @@ test-order sensitivity experiments, and paper-figure scripts.
 The benchmark covers RSNA Pneumonia, VinDr-CXR, Brain Tumor, LAG, BraTS2021,
 Camelyon16, and ISIC 2018.
 
+## Quick start
+
+To get MSDE-GDE results on one dataset quickly:
+
+```bash
+# 1. Create the environment (see Installation for details)
+conda create -n medianomaly python=3.10 && conda activate medianomaly
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+pip install numpy pandas scipy scikit-learn matplotlib tqdm umap-learn pynndescent numba open_clip_torch transformers pillow joblib SimpleITK scikit-image opencv-python
+
+# 2. Download the datasets into ../MedIAnomaly-Data, or set MEDIANOMALY_DATA_ROOT
+#    (see "Set the dataset root")
+
+# 3. Extract frozen BiomedCLIP embeddings for one dataset
+python extract_features.py --dataset rsna --backbone biomedclip --batch-size 4
+
+# 4. Run MSDE-GDE on the saved embeddings
+python run_msde_gde.py --datasets rsna
+```
+
+Results are written to `results/results_msde_gde/`. Everything after step 3
+runs on the saved embeddings, so it is fast and does not need the raw images again.
+Use `--dataset all` / omit `--datasets` to process all seven datasets.
+
+Multi-line commands in this README use bash line continuations (`\`). On the
+Windows Anaconda Prompt, put the command on one line or use `^` instead.
+
 ## Repository layout
 
 ```text
 medi-msde/
-├── README.md
-├── LICENSE
-├── extract_features.py
-├── MSDE_v3.py
-├── benchmark.py
-├── benchmark_utils.py
-├── benchmark_biomedclip_detectors.py
-├── ablation_msde_protocols.py
-├── inductive_msde_surrogate.py
-├── run_msde_gde.py
-├── run_resnet_gde.py
-├── statistical_test_wilcoxon.py
-├── test_order_permutation.py
-├── plot_paper_figures.py
-├── plot_embedding_shift.py
-├── reconstruction/
-└── ssl/
+├── MSDE_v3.py                         # MSDE-GDE core: mean shift + GDE scorer
+├── MSDE_implementation.py             # original cumulative-distance MSDE (MSDE-distance)
+├── extract_features.py                # frozen BiomedCLIP / ResNet18 / AnatPaste embeddings
+├── run_msde_gde.py                    # standalone MSDE-GDE on saved embeddings
+├── run_resnet_gde.py                  # ImageNet ResNet18/152 + GDE baselines
+├── benchmark.py                       # full comparison against all baselines
+├── benchmark_utils.py                 # shared metrics (AUC, AP, Precision@N) and CSV helpers
+├── benchmark_biomedclip_detectors.py  # detector comparison on one BiomedCLIP feature space
+├── ablation_msde_protocols.py         # where MSDE is applied (train / test / both)
+├── inductive_msde_surrogate.py        # inductive MSDE-MLP surrogate
+├── test_order_permutation.py          # test-order sensitivity
+├── test_prevalence_sensitivity.py     # low-prevalence test: MSDE-GDE
+├── test_prevalence_msde_distance.py   # low-prevalence test: MSDE-distance
+├── test_prevalence_msde_mlp.py        # low-prevalence test: MSDE-MLP
+├── statistical_test_wilcoxon.py       # paired Wilcoxon tests vs. baselines
+├── plot_paper_figures.py              # main paper figures
+├── plot_embedding_shift.py            # raw vs. shifted embedding PCA/UMAP plots
+├── plot_prevalence_sensitivity.py     # prevalence-sensitivity figure
+├── reconstruction/                    # AE, VAE, MemAE, GANomaly, ... baselines + data loaders
+└── ssl/                               # CutPaste / AnatPaste self-supervised baselines
 ```
 
 `reconstruction/` and `ssl/` contain the inherited baseline implementations used by
-the benchmark. Generated results, extracted embeddings, checkpoints, logs, and figures
-are not required in the source repository.
+the benchmark. `reconstruction/dataloaders/dataload.py` also provides the dataset
+loaders used by `extract_features.py` and `run_resnet_gde.py`.
+
+Generated outputs are not tracked by git (see `.gitignore`): `features/`,
+`results/`, `benchmark_results/`, and `paper_figures/` are created when you run
+the scripts.
 
 ### Provenance of baseline code
 
@@ -74,12 +108,20 @@ Install a compatible PyTorch build first, then install the remaining dependencie
 conda create -n medianomaly python=3.10
 conda activate medianomaly
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install numpy pandas scipy scikit-learn matplotlib tqdm umap-learn pynndescent \
-    open_clip_torch transformers pillow joblib
+pip install numpy pandas scipy scikit-learn matplotlib tqdm umap-learn pynndescent numba \
+    open_clip_torch transformers pillow joblib SimpleITK scikit-image opencv-python
 ```
 
 Adjust the PyTorch command for the available GPU and CUDA version. BiomedCLIP requires
-`open_clip_torch` and `transformers`.
+`open_clip_torch` and `transformers`; `MSDE_v3.py` requires `numba`; the dataset
+loaders require `SimpleITK`.
+
+The inherited baselines (`reconstruction/`, `ssl/`), which `benchmark.py` runs,
+need a few more packages:
+
+```bash
+pip install thop medpy wandb
+```
 
 ## Dataset preparation
 
@@ -100,8 +142,41 @@ MedIAnomaly-Data/
 └── BraTS2021/
 ```
 
-The inherited baseline configuration may require the dataset root to be adjusted for
-your machine. The datasets are not redistributed and remain subject to their licences.
+The datasets are not redistributed and remain subject to their licences.
+
+### Set the dataset root
+
+No code edits are needed. By default the scripts look for folders **next to the
+repository**:
+
+```text
+<parent folder>/
+├── medi-msde/                 # this repository
+├── MedIAnomaly-Data/          # datasets (layout above)
+└── Experiment/MedIAnomaly/    # created by the reconstruction baselines
+```
+
+If your data or outputs live elsewhere, set environment variables before running
+any script:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `MEDIANOMALY_DATA_ROOT` | folder containing `RSNA/`, `VinCXR/`, ... | `../MedIAnomaly-Data` |
+| `MEDIANOMALY_EXPERIMENT_ROOT` | checkpoints and scores of the reconstruction baselines | `../Experiment/MedIAnomaly` |
+
+```bash
+# Linux / macOS
+export MEDIANOMALY_DATA_ROOT=/data/MedIAnomaly-Data
+
+# Windows (Anaconda Prompt, current session)
+set MEDIANOMALY_DATA_ROOT=D:\data\MedIAnomaly-Data
+
+# Windows (permanent, takes effect in new terminals)
+setx MEDIANOMALY_DATA_ROOT D:\data\MedIAnomaly-Data
+```
+
+`benchmark.py --reconstruction-root` and `reconstruction/train.py --result-root`
+can also override the experiment root for a single run.
 
 ## Feature extraction
 
@@ -129,7 +204,11 @@ features/<dataset>/biomedclip/
 ```
 
 The extractor also supports the existing `resnet18` and `anatpaste` backbones, although
-the reported MSDE experiments use BiomedCLIP.
+the reported MSDE experiments use BiomedCLIP. The `anatpaste` backbone loads a trained
+checkpoint from `ssl/two_stage/models/<dataset>/AnatPaste/model.tch`, so train AnatPaste
+first. `benchmark.py --methods AnatPaste` saves it under
+`results/benchmark_results/two_stage_models/<dataset>/AnatPaste/model.tch` instead;
+copy it to the path above before extracting AnatPaste features.
 
 ## Main benchmark
 
@@ -151,9 +230,20 @@ python benchmark.py \
 
 If BiomedCLIP features already exist under `features/`, omit
 `--include-feature-extraction`. Results and logs are written to `results/benchmark_results/`.
+The benchmark runs methods one after another on a single GPU, so the full run takes
+a long time; use `--datasets` and `--methods` to run a subset, for example
+`--datasets rsna --methods AE MSDE-GDE-BiomedCLIP`.
 
-The main benchmark contains AE, AE-Perceptual, VAE, MemAE, GANomaly, two-stage CutPaste,
-AnatPaste, ImageNet ResNet18-GDE, ImageNet ResNet152-GDE, and MSDE-GDE with BiomedCLIP.
+The main benchmark contains these methods (names as passed to `--methods`):
+`AE`, `AE-Perceptual`, `VAE`, `MemAE`, `GANomaly`, `CutPaste-2Stage`, `AnatPaste`,
+`ResNet18-IN`, `ResNet152-IN`, and `MSDE-GDE-BiomedCLIP`.
+
+A single ImageNet ResNet-GDE baseline can also be run on its own:
+
+```bash
+python run_resnet_gde.py --dataset rsna --backbone resnet18 --gpu 0 \
+    --save-dir results/resnet_gde
+```
 
 ## Controlled BiomedCLIP detector comparison
 
@@ -166,8 +256,11 @@ python benchmark_biomedclip_detectors.py \
     --save-dir results/results_biomedclip_detectors
 ```
 
-This evaluates GDE, (k)NN, LOF, Isolation Forest, OC-SVM, MSDE-reference, MSDE-(k)NN,
-and MSDE-GDE on the same saved BiomedCLIP feature space.
+This evaluates GDE, kNN, LOF, Isolation Forest, OC-SVM, MSDE-reference, MSDE-kNN,
+MSDE-distance, and MSDE-GDE on the same saved BiomedCLIP feature space
+(detector names: `gde knn lof iforest ocsvm msde-gde msde-distance msde-knn msde-reference`).
+MSDE-distance is the original fully unsupervised cumulative-shift score from
+`MSDE_implementation.py`; it uses only the test embeddings.
 
 ## MSDE protocol ablation
 
@@ -219,10 +312,48 @@ computing final metrics.
 ```bash
 python run_msde_gde.py \
     --feature-root features \
-    --datasets all \
     --seed 42 \
     --save-dir results/results_msde_gde
 ```
+
+All seven datasets run by default; pass `--datasets rsna brain` (etc.) for a subset.
+Unlike the other scripts, this one does not accept `all`.
+
+## Low-prevalence sensitivity
+
+These scripts keep every normal test image and subsample abnormal test images to
+about 5%, 10%, and 15% prevalence (5 repeats each). Labels are used only to build
+the cohorts and compute metrics.
+
+```bash
+# MSDE-GDE (transductive)
+python test_prevalence_sensitivity.py --datasets all --seed 42 \
+    --save-dir results/results_prevalence_sensitivity
+
+# MSDE-distance (original cumulative-distance score)
+python test_prevalence_msde_distance.py --datasets all --seed 42 \
+    --save-dir results/results_prevalence_msde_distance
+
+# MSDE-MLP: first train the surrogate with a 30/70 calibration/held-out split,
+# then re-score its saved held-out predictions at lower prevalence
+python inductive_msde_surrogate.py --datasets all --splits 5 \
+    --teacher-fraction 0.3 --seed 42 \
+    --save-dir results/results_surrogate_30_70
+python test_prevalence_msde_mlp.py \
+    --run-dir results/results_surrogate_30_70 \
+    --save-dir results/results_prevalence_msde_mlp_surrogate_30_70
+```
+
+Use `--prevalences 0.05 0.10 0.15` to change the target fractions (MSDE-GDE and
+MSDE-distance). The figure is generated with:
+
+```bash
+python plot_prevalence_sensitivity.py
+```
+
+It reads the three result folders above plus
+`results/results_biomedclip_detectors/` (from the detector comparison) and writes
+`paper_figures/prevalence_sensitivity.{pdf,png}`.
 
 ## Statistical-test table
 
@@ -232,7 +363,7 @@ python statistical_test_wilcoxon.py \
     --output-dir results/statistical_test_results
 ```
 
-The script reports exact signed-rank (p)-values, rank sums, and multiple-comparison
+The script reports exact signed-rank p-values, rank sums, and multiple-comparison
 correction columns for transparent reporting.
 
 ## Paper figures

@@ -11,9 +11,28 @@ def get_transform(opt):
     return transform
 
 
+# Repository root (this file is reconstruction/dataloaders/data_utils.py).
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def get_data_root():
+    """Dataset root: $MEDIANOMALY_DATA_ROOT, else MedIAnomaly-Data/ next to the repo."""
+    return os.environ.get(
+        "MEDIANOMALY_DATA_ROOT",
+        os.path.join(os.path.dirname(REPO_ROOT), "MedIAnomaly-Data"),
+    )
+
+
+def get_experiment_root():
+    """Baseline output root: $MEDIANOMALY_EXPERIMENT_ROOT, else Experiment/MedIAnomaly/ next to the repo."""
+    return os.environ.get(
+        "MEDIANOMALY_EXPERIMENT_ROOT",
+        os.path.join(os.path.dirname(REPO_ROOT), "Experiment", "MedIAnomaly"),
+    )
+
+
 def get_data_path(dataset):
-    # data_root = os.path.join(os.path.expanduser("~"), "MedIAnomaly-Data")
-    data_root = r"C:\Users\user\Pritam\MediAnomaly\MedIAnomaly-Data"
+    data_root = get_data_root()
     if dataset == 'rsna':
         return os.path.join(data_root, "RSNA")
     elif dataset == 'vin':

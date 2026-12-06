@@ -92,8 +92,12 @@ if __name__ == "__main__":
     data = args.data
     final = True
 
-    # data_root = os.path.join(os.path.expanduser("~"), "MedIAnomaly-Data")
-    data_root = r"C:\Users\user\Pritam\MediAnomaly\MedIAnomaly-Data"
+    # Dataset root: $MEDIANOMALY_DATA_ROOT, else MedIAnomaly-Data/ next to the repo.
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    data_root = os.environ.get(
+        "MEDIANOMALY_DATA_ROOT",
+        os.path.join(os.path.dirname(repo_root), "MedIAnomaly-Data"),
+    )
     out_dir = os.path.join("output", args.data, "fold_{:d}".format(args.fold))
     model_dir = out_dir
 

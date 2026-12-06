@@ -146,8 +146,12 @@ def train(data, out_dir, setting, device, pool, preact,
         T.CenterCrop(230),
         T.RandomCrop(224)])
 
-    # data_root = os.path.join(os.path.expanduser("~"), "MedIAnomaly-Data")
-    data_root = r"C:\Users\user\Pritam\MediAnomaly\MedIAnomaly-Data"
+    # Dataset root: $MEDIANOMALY_DATA_ROOT, else MedIAnomaly-Data/ next to the repo.
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    data_root = os.environ.get(
+        "MEDIANOMALY_DATA_ROOT",
+        os.path.join(os.path.dirname(repo_root), "MedIAnomaly-Data"),
+    )
     if data in ['rsna', 'vin', 'brain', 'lag']:
         if data == 'rsna':
             path = os.path.join(data_root, 'RSNA')

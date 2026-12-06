@@ -192,7 +192,15 @@ def main() -> None:
     parser.add_argument("--feature-batch-size", type=int, default=4)
     parser.add_argument("--include-feature-extraction", action="store_true",
                         help="Include BiomedCLIP extraction in the MSDE runtime")
-    parser.add_argument("--reconstruction-root", default=r"C:\Users\user\Pritam\MediAnomaly\Experiment\MedIAnomaly")
+    parser.add_argument(
+        "--reconstruction-root",
+        default=os.environ.get(
+            "MEDIANOMALY_EXPERIMENT_ROOT",
+            str(Path(__file__).resolve().parent.parent / "Experiment" / "MedIAnomaly"),
+        ),
+        help="Where reconstruction baselines write outputs "
+             "(default: $MEDIANOMALY_EXPERIMENT_ROOT or ../Experiment/MedIAnomaly)",
+    )
     parser.add_argument("--output-dir", type=Path,
                         default=Path("results") / "benchmark_results")
     parser.add_argument("--two-stage-model-dir", type=Path,

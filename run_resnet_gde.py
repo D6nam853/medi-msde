@@ -37,6 +37,7 @@ from dataloaders.dataload import (  # noqa: E402
     ISIC2018,
     MedAD,
 )
+from dataloaders.data_utils import get_data_root  # noqa: E402
 
 
 DATASETS = ["rsna", "vin", "brain", "lag", "brats", "c16", "isic"]
@@ -52,7 +53,7 @@ class GrayToRGB:
 
 
 def data_path(dataset: str) -> str:
-    root = r"C:\Users\user\Pritam\MediAnomaly\MedIAnomaly-Data"
+    root = get_data_root()
     mapping = {
         "rsna": "RSNA",
         "vin": "VinCXR",

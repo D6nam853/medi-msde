@@ -27,6 +27,7 @@ from dataloaders.dataload import (
     ColonAD,
     CpChildA,
 )
+from dataloaders.data_utils import get_data_root
 
 sys.path.append(os.path.join(PROJECT_ROOT, "ssl", "two_stage"))
 from model import ProjectionNet
@@ -40,9 +41,9 @@ class GrayToRGB:
     def __call__(self, img):
         return img.convert("RGB")
 
-# Change as per your dataset location
+# Dataset root: $MEDIANOMALY_DATA_ROOT, else MedIAnomaly-Data/ next to the repo.
 def get_data_path(dataset):
-    data_root = r"C:\Users\user\Pritam\MediAnomaly\MedIAnomaly-Data"
+    data_root = get_data_root()
 
     mapping = {
         'rsna': "RSNA",

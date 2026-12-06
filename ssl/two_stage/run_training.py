@@ -103,7 +103,12 @@ def run_training(data_type="zhanglab",
 
 
 
-    data_root = r"C:\Users\user\Pritam\MediAnomaly\MedIAnomaly-Data"
+    # Dataset root: $MEDIANOMALY_DATA_ROOT, else MedIAnomaly-Data/ next to the repo.
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    data_root = os.environ.get(
+        "MEDIANOMALY_DATA_ROOT",
+        os.path.join(os.path.dirname(repo_root), "MedIAnomaly-Data"),
+    )
     
     if data_type in ['rsna', 'vin', 'brain', 'lag']:
         if data_type == 'rsna':

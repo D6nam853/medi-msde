@@ -1,6 +1,8 @@
 import os
 import argparse
 
+from dataloaders.data_utils import get_experiment_root
+
 
 class Options:
     def __init__(self, isTrain):
@@ -36,8 +38,9 @@ class Options:
                             help='Notes of the current experiment. e.g., ae-architecture')
         parser.add_argument("-f", '--fold', type=str, default='0', help='0-4, five fold cross validation')
         parser.add_argument('--result-root', type=str,
-                            default=r"C:\Users\user\Pritam\MediAnomaly\Experiment\MedIAnomaly",
-                            help='Root directory for reconstruction outputs')
+                            default=get_experiment_root(),
+                            help='Root directory for reconstruction outputs '
+                                 '(default: $MEDIANOMALY_EXPERIMENT_ROOT or ../Experiment/MedIAnomaly)')
         parser.add_argument("-m", '--model-name', type=str, default='ae', help='ae, aeu, memae')
         parser.add_argument('--input-size', type=int, default=64, help='input size of the image')
 
@@ -68,8 +71,6 @@ class Options:
         self.dataset = args.dataset
         self.project_name = args.project_name
         self.fold = args.fold
-        # self.result_dir = os.path.expanduser("~") + f'/Experiment/MedIAnomaly/{self.dataset}'
-        # self.result_dir = r"C:\Users\user\Pritam\MediAnomaly\Experiment\MedIAnomaly\\" + self.dataset
         self.result_dir = os.path.join(args.result_root, self.dataset)
 
         self.model['name'] = args.model_name
