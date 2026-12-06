@@ -33,12 +33,12 @@ from sklearn.svm import OneClassSVM
 from scipy.special import expit
 from pynndescent import NNDescent
 
-from MSDE_v3 import (
+from MSDE_gde import (
     _GDEScorer,
     get_empirical_weights,
     mean_shift_density_enhancement,
 )
-from MSDE_implementation import mean_shift_manifold_learning
+from MSDE_distance import mean_shift_manifold_learning
 from benchmark_utils import compute_metrics
 
 
@@ -49,7 +49,7 @@ DETECTORS = [
 ]
 
 # Keep the MSDE configuration explicit so benchmark results do not depend on
-# defaults that may change inside MSDE_v3.py.
+# defaults that may change inside MSDE_gde.py.
 MSDE_K = 100
 MSDE_LR = 0.33
 MSDE_MAX_ITERS = 8
@@ -57,7 +57,7 @@ MSDE_SHIFT_THRESH = 0.01
 MSDE_NBD_THRESHOLD = 70
 
 # Configuration used by the original fully unsupervised MSDE-distance
-# implementation (MSDE_implementation.py). It is intentionally kept
+# implementation (MSDE_distance.py). It is intentionally kept
 # separate from the MSDE-GDE configuration above.
 MSDE_DISTANCE_K = 100
 MSDE_DISTANCE_LR = 0.1

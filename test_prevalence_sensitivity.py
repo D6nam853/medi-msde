@@ -23,7 +23,7 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from tqdm import tqdm
 
-from MSDE_v3 import _GDEScorer, mean_shift_density_enhancement
+from MSDE_gde import _GDEScorer, mean_shift_density_enhancement
 from benchmark_utils import compute_metrics
 
 

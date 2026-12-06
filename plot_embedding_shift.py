@@ -22,7 +22,7 @@ from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 import umap
 
-from MSDE_v3 import mean_shift_density_enhancement
+from MSDE_gde import mean_shift_density_enhancement
 
 
 DATASETS = ["rsna", "vin", "brain", "lag", "brats", "c16", "isic"]

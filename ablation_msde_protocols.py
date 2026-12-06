@@ -24,7 +24,7 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from pynndescent import NNDescent
 
-from MSDE_v3 import (
+from MSDE_gde import (
     _GDEScorer,
     get_empirical_weights,
     mean_shift_density_enhancement,

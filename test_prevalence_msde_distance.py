@@ -1,7 +1,7 @@
 """Low-prevalence sensitivity for the original cumulative-distance MSDE score.
 
 This is the fully unsupervised test-cohort scoring variant from
-``MSDE_implementation.py``. For each condition, all normal test images are kept
+``MSDE_distance.py``. For each condition, all normal test images are kept
 and abnormal test images are sampled to approximately 5%, 10%, or 15% prevalence.
 The cumulative MSDE displacement is used as the anomaly score; no GDE or normal
 training reference is fitted.
@@ -27,7 +27,7 @@ from scipy.special import expit
 from sklearn.preprocessing import StandardScaler
 from tqdm import tqdm
 
-from MSDE_implementation import mean_shift_manifold_learning
+from MSDE_distance import mean_shift_manifold_learning
 from benchmark_utils import compute_metrics
 
 

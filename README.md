@@ -68,8 +68,8 @@ Windows Anaconda Prompt, put the command on one line or use `^` instead.
 
 ```text
 medi-msde/
-├── MSDE_v3.py                         # MSDE-GDE core: mean shift + GDE scorer
-├── MSDE_implementation.py             # original cumulative-distance MSDE (MSDE-distance)
+├── MSDE_gde.py                        # MSDE-GDE core: mean shift + GDE scorer
+├── MSDE_distance.py                   # original cumulative-distance MSDE (MSDE-distance)
 ├── extract_features.py                # frozen BiomedCLIP / ResNet18 / AnatPaste embeddings
 ├── run_msde_gde.py                    # standalone MSDE-GDE on saved embeddings
 ├── run_resnet_gde.py                  # ImageNet ResNet18/152 + GDE baselines
@@ -122,7 +122,7 @@ pip install numpy pandas scipy scikit-learn matplotlib tqdm umap-learn pynndesce
 ```
 
 Adjust the PyTorch command for the available GPU and CUDA version. BiomedCLIP requires
-`open_clip_torch` and `transformers`; `MSDE_v3.py` requires `numba`; the dataset
+`open_clip_torch` and `transformers`; `MSDE_gde.py` requires `numba`; the dataset
 loaders require `SimpleITK`.
 
 The inherited baselines (`reconstruction/`, `ssl/`), which `benchmark.py` runs,
@@ -269,7 +269,7 @@ This evaluates GDE, kNN, LOF, Isolation Forest, OC-SVM, MSDE-reference, MSDE-kNN
 MSDE-distance, and MSDE-GDE on the same saved BiomedCLIP feature space
 (detector names: `gde knn lof iforest ocsvm msde-gde msde-distance msde-knn msde-reference`).
 MSDE-distance is the original fully unsupervised cumulative-shift score from
-`MSDE_implementation.py`; it uses only the test embeddings.
+`MSDE_distance.py`; it uses only the test embeddings.
 
 ## MSDE protocol ablation
 

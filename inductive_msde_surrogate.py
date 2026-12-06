@@ -24,7 +24,7 @@ from sklearn.metrics import mean_squared_error, r2_score
 from sklearn.neural_network import MLPRegressor
 from sklearn.preprocessing import StandardScaler
 
-from MSDE_v3 import _GDEScorer, mean_shift_density_enhancement
+from MSDE_gde import _GDEScorer, mean_shift_density_enhancement
 from benchmark_utils import compute_metrics
 
 

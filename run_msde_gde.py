@@ -32,7 +32,7 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_auc_score, average_precision_score
 
-from MSDE_v3 import mean_shift_density_enhancement, _GDEScorer
+from MSDE_gde import mean_shift_density_enhancement, _GDEScorer
 
 
 # ──────────────────────────────────────────────────────────────────────────────
