@@ -12,10 +12,10 @@ from torchvision import models, transforms
 from PIL import Image
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
+PROJECT_ROOT = SCRIPT_DIR
 
-# This script is kept in old_version_files, but it must import the active
-# project implementations from the repository root.
+# The dataset loaders and the AnatPaste projection network live in the
+# inherited baseline folders under the repository root.
 sys.path.append(os.path.join(PROJECT_ROOT, "reconstruction"))
 
 from dataloaders.dataload import (

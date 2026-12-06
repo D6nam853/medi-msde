@@ -112,11 +112,23 @@ def get_empirical_weights(
         return compute_weights_from_similarity(sim, X)
 
     effective_batch_size = min(batch_size, max(n_neighbors * 3, 100))
-    total_batches = (len(X) + effective_batch_size - 1) // effective_batch_size
+    # Avoid an undersized final block. A singleton (or very short) block makes
+    # the neighbour-distance query degenerate and can return a 1-D array.
+    # Merge such a remainder into the preceding block while preserving the
+    # original sample order and returning exactly one weight per sample.
+    batch_starts = list(range(0, len(X), effective_batch_size))
+    if len(batch_starts) > 1:
+        final_size = len(X) - batch_starts[-1]
+        if final_size < max(2, n_neighbors):
+            batch_starts.pop()
+
     weights_all = []
-    for batch_idx in range(total_batches):
-        start = batch_idx * effective_batch_size
-        end   = min(len(X), start + effective_batch_size)
+    for batch_idx, start in enumerate(batch_starts):
+        end = (
+            len(X)
+            if batch_idx == len(batch_starts) - 1
+            else batch_starts[batch_idx + 1]
+        )
         X_batch = X[start:end]
         sim = umap_graph_similarity(X_batch)
         weights_all.append(compute_weights_from_similarity(sim, X_batch))
