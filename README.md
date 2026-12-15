@@ -44,8 +44,8 @@ To get MSDE-GDE results on one dataset quickly:
 ```bash
 # 1. Create the environment (see Installation for details)
 conda create -n medianomaly python=3.10 && conda activate medianomaly
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install numpy pandas scipy scikit-learn matplotlib tqdm umap-learn pynndescent numba open_clip_torch transformers pillow joblib SimpleITK scikit-image opencv-python
+pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu118
+pip install -r requirements.txt
 
 # 2. Download the datasets into ../MedIAnomaly-Data, or set MEDIANOMALY_DATA_ROOT
 #    (see "Set the dataset root")
@@ -74,6 +74,7 @@ medi-msde/
 ├── run_msde_gde.py                    # standalone MSDE-GDE on saved embeddings
 ├── run_resnet_gde.py                  # ImageNet ResNet18/152 + GDE baselines
 ├── benchmark.py                       # full comparison against all baselines
+├── run_benchmark_folds.py             # repeat the benchmark over folds 1–4, mean ± std
 ├── benchmark_utils.py                 # shared metrics (AUC, AP, Precision@N) and CSV helpers
 ├── benchmark_biomedclip_detectors.py  # detector comparison on one BiomedCLIP feature space
 ├── ablation_msde_protocols.py         # where MSDE is applied (train / test / both)
@@ -86,6 +87,7 @@ medi-msde/
 ├── plot_paper_figures.py              # main paper figures
 ├── plot_embedding_shift.py            # raw vs. shifted embedding PCA/UMAP plots
 ├── plot_prevalence_sensitivity.py     # prevalence-sensitivity figure
+├── requirements.txt                   # pinned package versions used for the paper
 ├── images/                            # pipeline diagrams used in this README
 ├── reconstruction/                    # AE, VAE, MemAE, GANomaly, ... baselines + data loaders
 └── ssl/                               # CutPaste / AnatPaste self-supervised baselines
@@ -110,27 +112,26 @@ the original attribution and licence terms are preserved in `LICENSE`.
 
 ## Installation
 
-The experiments were developed with Python 3.10, PyTorch 2.1.2, and CUDA 11.8.
-Install a compatible PyTorch build first, then install the remaining dependencies:
+The paper results were produced with Python 3.10, PyTorch 2.1.2 and CUDA 11.8.
+`requirements.txt` pins the exact version of every other package used. Install
+PyTorch first, then the rest:
 
 ```bash
 conda create -n medianomaly python=3.10
 conda activate medianomaly
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install numpy pandas scipy scikit-learn matplotlib tqdm umap-learn pynndescent numba \
-    open_clip_torch transformers pillow joblib SimpleITK scikit-image opencv-python
+pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu118
+pip install -r requirements.txt
 ```
 
-Adjust the PyTorch command for the available GPU and CUDA version. BiomedCLIP requires
-`open_clip_torch` and `transformers`; `MSDE_gde.py` requires `numba`; the dataset
-loaders require `SimpleITK`.
+Change the `cu118` part of the PyTorch command to match your GPU and CUDA version.
+`requirements.txt` covers everything: MSDE-GDE, BiomedCLIP feature extraction,
+the dataset loaders, and the inherited baselines (`reconstruction/`, `ssl/`) that
+`benchmark.py` runs (including `tensorboard`, which the CutPaste/AnatPaste code imports).
 
-The inherited baselines (`reconstruction/`, `ssl/`), which `benchmark.py` runs,
-need a few more packages:
-
-```bash
-pip install thop medpy wandb
-```
+**Keep `umap-learn`, `pynndescent` and `numba` at the pinned versions** if you want
+to reproduce the reported numbers. MSDE-GDE builds an approximate kNN graph with
+them, and on identical BiomedCLIP embeddings a different set of versions changed
+per-dataset AUC by up to about 0.03 (the overall ranking was unchanged).
 
 ## Dataset preparation
 
@@ -253,6 +254,38 @@ A single ImageNet ResNet-GDE baseline can also be run on its own:
 python run_resnet_gde.py --dataset rsna --backbone resnet18 --gpu 0 \
     --save-dir results/resnet_gde
 ```
+
+## Repeated runs (folds 1–4)
+
+In MedIAnomaly a *fold* is an experiment index, not a cross-validation split:
+every fold uses the same fixed train/test split from each dataset's `data.json`.
+Folds differ only in their random seed. `run_benchmark_folds.py` repeats the main
+benchmark with seed `42 + fold` (fold 1 → 43, …, fold 4 → 46) and reports
+mean ± std together with the original fold-0 run:
+
+```bash
+python run_benchmark_folds.py --gpu 0
+```
+
+Each fold is written to its own folder, so the original `benchmark_results/`
+(fold 0) is never overwritten:
+
+```text
+results/benchmark_folds/
+├── fold_1/ ... fold_4/              # same layout as benchmark.py --output-dir
+├── all_folds_results.csv            # one row per fold × method × dataset (incl. fold 0)
+├── summary_mean_std.csv             # mean/std over folds per method × dataset
+└── summary_by_method_mean_std.csv   # mean over datasets, then mean/std over folds
+```
+
+The run is resumable: finished method/dataset pairs are skipped, so re-run the same
+command after an interruption. Useful options: `--folds 1 2` (subset of folds),
+`--methods` / `--datasets` (subset of the benchmark), `--dry-run` (print commands),
+and `--aggregate-only` (rebuild the summary tables from finished runs). The
+per-method summary only counts folds in which a method finished all datasets.
+
+Methods with frozen encoders (MSDE-GDE, ResNet-GDE) give identical scores across
+seeds; the fold-to-fold spread comes from the trained baselines.
 
 ## Controlled BiomedCLIP detector comparison
 
@@ -415,7 +448,8 @@ Labels are used only to color points in these visualisations.
 
 ## Reproducibility notes
 
-- The reported benchmark uses fold 0 and seed 42.
+- The reported benchmark uses fold 0 and seed 42 (fixed MedIAnomaly train/test splits).
+  Repeated runs with seeds 43–46 are produced by `run_benchmark_folds.py`.
 - MSDE hyperparameters are fixed across all seven datasets and modalities.
 - MSDE-GDE is transductive because the test-cohort shift is computed from the unlabelled
   test cohort.
