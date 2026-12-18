@@ -30,7 +30,7 @@ carry data, dashed arrows fitted parameters; test labels are used only for evalu
 4. Apply MSDE to the unlabelled test cohort.
 5. Score shifted test embeddings with Mahalanobis distance.
 
-The repository also includes MSDE-⁠kNN, an inductive MLP surrogate for scoring
+The repository also includes MSDE-MLP, an inductive MLP surrogate for scoring
 individual images after calibration, controlled detector comparisons, protocol ablations,
 test-order sensitivity experiments, and paper-figure scripts.
 
@@ -74,7 +74,6 @@ medi-msde/
 ├── run_msde_gde.py                    # standalone MSDE-GDE on saved embeddings
 ├── run_resnet_gde.py                  # ImageNet ResNet18/152 + GDE baselines
 ├── benchmark.py                       # full comparison against all baselines
-├── run_benchmark_folds.py             # repeat the benchmark over folds 1–4, mean ± std
 ├── benchmark_utils.py                 # shared metrics (AUC, AP, Precision@N) and CSV helpers
 ├── benchmark_biomedclip_detectors.py  # detector comparison on one BiomedCLIP feature space
 ├── ablation_msde_protocols.py         # where MSDE is applied (train / test / both)
@@ -255,38 +254,6 @@ python run_resnet_gde.py --dataset rsna --backbone resnet18 --gpu 0 \
     --save-dir results/resnet_gde
 ```
 
-## Repeated runs (folds 1–4)
-
-In MedIAnomaly a *fold* is an experiment index, not a cross-validation split:
-every fold uses the same fixed train/test split from each dataset's `data.json`.
-Folds differ only in their random seed. `run_benchmark_folds.py` repeats the main
-benchmark with seed `42 + fold` (fold 1 → 43, …, fold 4 → 46) and reports
-mean ± std together with the original fold-0 run:
-
-```bash
-python run_benchmark_folds.py --gpu 0
-```
-
-Each fold is written to its own folder, so the original `benchmark_results/`
-(fold 0) is never overwritten:
-
-```text
-results/benchmark_folds/
-├── fold_1/ ... fold_4/              # same layout as benchmark.py --output-dir
-├── all_folds_results.csv            # one row per fold × method × dataset (incl. fold 0)
-├── summary_mean_std.csv             # mean/std over folds per method × dataset
-└── summary_by_method_mean_std.csv   # mean over datasets, then mean/std over folds
-```
-
-The run is resumable: finished method/dataset pairs are skipped, so re-run the same
-command after an interruption. Useful options: `--folds 1 2` (subset of folds),
-`--methods` / `--datasets` (subset of the benchmark), `--dry-run` (print commands),
-and `--aggregate-only` (rebuild the summary tables from finished runs). The
-per-method summary only counts folds in which a method finished all datasets.
-
-Methods with frozen encoders (MSDE-GDE, ResNet-GDE) give identical scores across
-seeds; the fold-to-fold spread comes from the trained baselines.
-
 ## Controlled BiomedCLIP detector comparison
 
 ```bash
@@ -449,7 +416,6 @@ Labels are used only to color points in these visualisations.
 ## Reproducibility notes
 
 - The reported benchmark uses fold 0 and seed 42 (fixed MedIAnomaly train/test splits).
-  Repeated runs with seeds 43–46 are produced by `run_benchmark_folds.py`.
 - MSDE hyperparameters are fixed across all seven datasets and modalities.
 - MSDE-GDE is transductive because the test-cohort shift is computed from the unlabelled
   test cohort.

@@ -36,7 +36,7 @@ class Options:
                             help='Name of the current project. eg, MedIAnomaly')
         parser.add_argument("-n", '--notes', type=str, default="default", required=False,
                             help='Notes of the current experiment. e.g., ae-architecture')
-        parser.add_argument("-f", '--fold', type=str, default='0', help='0-4, five fold cross validation')
+        parser.add_argument("-f", '--fold', type=str, default='0', help='0-4, experiment index (same split; only output folder differs)')
         parser.add_argument('--result-root', type=str,
                             default=get_experiment_root(),
                             help='Root directory for reconstruction outputs '
